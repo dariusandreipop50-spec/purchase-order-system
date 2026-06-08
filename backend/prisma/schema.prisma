@@ -1,0 +1,91 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  USER
+  MANAGER
+  IT
+  FINANCE
+  ADMIN
+}
+
+enum POStatus {
+  DRAFT
+  PENDING_MANAGER_APPROVAL
+  PENDING_IT_VALIDATION
+  PENDING_FINANCE_APPROVAL
+  NEEDS_REWORK
+  APPROVED
+  INVOICED
+}
+
+enum POCategory {
+  SERVICES
+  OFFICE_SUPPLIES
+  IT_EQUIPMENT
+}
+
+enum POAction {
+  CREATED
+  UPDATED
+  SUBMITTED
+  RESUBMITTED
+  APPROVED
+  REJECTED
+  INVOICED
+}
+
+model User {
+  id       String @id @default(uuid())
+  name     String
+  email    String @unique
+  password String
+  role     Role   @default(USER)
+
+  purchaseOrders PurchaseOrder[]
+  approvalLogs   ApprovalHistory[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model PurchaseOrder {
+  id          String     @id @default(uuid())
+  title       String
+  description String?
+  amount      Decimal
+  currency    String     @default("USD")
+  category    POCategory
+  status      POStatus   @default(DRAFT)
+
+  creatorId String
+  creator   User @relation(fields: [creatorId], references: [id])
+
+  approvalHistory ApprovalHistory[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model ApprovalHistory {
+  id String @id @default(uuid())
+
+  purchaseOrderId String
+  purchaseOrder   PurchaseOrder @relation(fields: [purchaseOrderId], references: [id])
+
+  actorId String
+  actor   User @relation(fields: [actorId], references: [id])
+
+  action     POAction
+  fromStatus POStatus?
+  toStatus   POStatus
+  comment    String?
+
+  createdAt DateTime @default(now())
+}
